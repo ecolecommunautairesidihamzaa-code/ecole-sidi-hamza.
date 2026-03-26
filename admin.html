@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة الإدارة - المدرسة الجماعاتية سيدي حمزة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .admin-panel { max-width: 1200px; margin: auto; padding: 2rem; }
+    .login-form { background: white; padding: 2rem; border-radius: var(--border-radius); box-shadow: var(--card-shadow); max-width: 400px; margin: auto; }
+    .videos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-top: 2rem; }
+    .video-item { background: white; border-radius: var(--border-radius); box-shadow: var(--card-shadow); padding: 1rem; }
+    .video-upload { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    input[type="file"] { padding: 0.5rem; border: 2px dashed #2563eb; border-radius: 8px; }
+    .hidden { display: none; }
+    [data-theme="dark"] .admin-panel, [data-theme="dark"] .login-form, [data-theme="dark"] .video-item { background: #1e293b; color: white; }
+  </style>
+</head>
+<body>
+  <div class="admin-panel">
+    <header>
+      <h1><i class="fas fa-cog"></i> لوحة إدارة الفيديوهات</h1>
+      <button class="dark-toggle" aria-label="تبديل الوضع الليلي"><i class="fas fa-moon"></i></button>
+    </header>
+
+    <!-- Login Form -->
+    <div id="loginForm" class="login-form">
+      <h2>تسجيل الدخول</h2>
+      <input type="password" id="adminPass" placeholder="كلمة المرور الإدارية" aria-label="كلمة المرور">
+      <button onclick="login()">دخول <i class="fas fa-sign-in-alt"></i></button>
+      <p id="loginError" style="color: red; display: none;">كلمة المرور خاطئة</p>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="hidden">
+      <div class="video-upload">
+        <input type="file" id="videoFile" accept="video/*" multiple>
+        <button onclick="uploadVideos()">رفع فيديوهات جديدة <i class="fas fa-upload"></i></button>
+        <button onclick="logout()">خروج <i class="fas fa-sign-out-alt"></i></button>
+      </div>
+      
+      <h3>الفيديوهات الحالية</h3>
+      <div id="videosGrid" class="videos-grid"></div>
+    </div>
+  </div>
+
+  <script>
+const ADMIN_PASSWORD = 'imrane@2009'; // كلمة المرور الإدارية الجديدة
+    let videos = JSON.parse(localStorage.getItem('schoolVideos')) || [];
+
+    function login() {
+      const pass = document.getElementById('adminPass').value;
+      if (pass === ADMIN_PASSWORD) {
+        document.getElementById('loginForm').classList.add('hidden');
+        document.getElementById('adminDashboard').classList.remove('hidden');
+        loadVideos();
+      } else {
+        document.getElementById('loginError').style.display = 'block';
+      }
+    }
+
+    function logout() {
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('adminDashboard').classList.add('hidden');
+      document.getElementById('adminPass').value = '';
+      document.getElementById('loginError').style.display = 'none';
+    }
+
+    function loadVideos() {
+      const grid = document.getElementById('videosGrid');
+      grid.innerHTML = videos.map((video, index) => `
+        <div class="video-item">
+          <video src="${video.path}" controls width="100%" style="border-radius: 8px;"></video>
+          <div style="margin-top: 0.5rem;">
+            <input type="text" value="${video.title || 'فيديو ' + (index+1)}" onchange="updateTitle(${index}, this.value)" placeholder="عنوان الفيديو">
+            <button onclick="deleteVideo(${index})" style="background: #ef4444; color: white; border: none; padding: 0.5rem; border-radius: 4px; cursor: pointer;"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function uploadVideos() {
+      const files = document.getElementById('videoFile').files;
+      if (files.length === 0) return alert('اختر فيديوهات');
+
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          videos.push({ path: e.target.result, title: file.name });
+          localStorage.setItem('schoolVideos', JSON.stringify(videos));
+          loadVideos();
+        };
+        reader.readAsDataURL(file);
+      });
+      document.getElementById('videoFile').value = '';
+    }
+
+    function updateTitle(index, title) {
+      videos[index].title = title;
+      localStorage.setItem('schoolVideos', JSON.stringify(videos));
+    }
+
+    function deleteVideo(index) {
+      videos.splice(index, 1);
+      localStorage.setItem('schoolVideos', JSON.stringify(videos));
+      loadVideos();
+    }
+
+    // Dark Mode (shared with main site)
+    const darkToggle = document.querySelector('.dark-toggle');
+    const body = document.body;
+    const currentTheme = localStorage.getItem('theme');
+    if (currentTheme === 'dark') body.setAttribute('data-theme', 'dark');
+
+    darkToggle.addEventListener('click', () => {
+      body.toggleAttribute('data-theme');
+      localStorage.setItem('theme', body.hasAttribute('data-theme') ? 'dark' : 'light');
+    });
+
+    // Enter key login
+    document.getElementById('adminPass').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') login();
+    });
+  </script>
+</body>
+</html>
+
